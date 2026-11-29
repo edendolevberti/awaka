@@ -10,7 +10,8 @@ data/symptoms.json  ← the "מה קרה לטלפון?" checker
 data/guides.json    ← professional guides (one page per guide)
 data/faq.json       ← home page FAQ
 data/reviews.json   ← real customer reviews (section hidden while empty)
-media/site/         ← images (dani.jpg = the cropped portrait; tools/portrait.mjs recreates it)
+media/site/         ← brand media: logo.png (neon), dani.jpg (square face), dani-portrait.jpg (4:5),
+                      cert.jpg (ID blurred), lab.mp4 + lab-poster.jpg — all made by tools/media.mjs
 src/                ← design: style.css, app.js, icons.mjs
 build.mjs           ← generator → dist/
 ```
@@ -47,6 +48,15 @@ The build stops with a clear message if something is wrong (missing comma, unkno
 **Social links** (`site.json → business.social`): instagram / facebook / tiktok. An empty string hides the icon.
 
 **Icons**: names come from `src/icons.mjs` (smartphone, battery, plug, droplet, cpu, layers, camera, volume, database, search, eye, clock, shield, microscope, flame, gauge, thermometer, alert, power, refresh, scale, list, award, bookOpen, info, wrench, zap, tag…).
+
+## Media (logo, photos, certificate, lab video)
+The originals live in `../media/` (outside the repo, not uploaded): `profile.jpg`, `logo.jpg`, `cert.jpg`, `labvideo.mp4`.
+To replace one, overwrite the original and run `node tools/media.mjs` (needs ffmpeg for the video), then build.
+- The logo is recolored to blue neon automatically and used in the header, footer, favicons and share image.
+- The certificate's ID number is blurred at a fixed position. Check the result if you replace the certificate.
+- The video plays muted, inline and only while on screen (required for iPhone autoplay).
+
+**Hours** support a closed day (`{ "days": "שבת", "time": "סגור", "closed": true }`) and an "open now" badge, using `open` (0 = Sunday), `from` and `to`.
 
 ## Deploy
 Push to GitHub → Vercel builds automatically (`vercel.json`: build `npm run build`, output `dist`).

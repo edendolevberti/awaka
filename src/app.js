@@ -103,6 +103,62 @@
     ['name', 'model'].forEach(function (n) { f(n).addEventListener('input', function () { if (f(n).value.trim()) f(n).removeAttribute('aria-invalid'); }); });
   });
 
+  /* "Open now" badge — computed in Israel time from the hours in data/site.json */
+  (function () {
+    var badges = $$('[data-open-hours]');
+    if (!badges.length) return;
+    var parts;
+    try { parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()); } catch (e) { return; }
+    var get = function (t) { for (var i = 0; i < parts.length; i++) if (parts[i].type === t) return parts[i].value; return ''; };
+    var day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+    var now = (+get('hour')) * 60 + (+get('minute'));
+    var min = function (s) { var p = s.split(':'); return +p[0] * 60 + +p[1]; };
+    badges.forEach(function (b) {
+      var rows; try { rows = JSON.parse(b.getAttribute('data-open-hours')); } catch (e) { return; }
+      var today = rows.filter(function (r) { return r.d.indexOf(day) > -1; })[0];
+      var open = today && now >= min(today.f) && now < min(today.t);
+      var txt = open ? 'פתוח עכשיו · עד ' + today.t : (today && now < min(today.f) ? 'נפתח היום ב-' + today.f : 'סגור עכשיו');
+      b.querySelector('span').textContent = txt;
+      b.classList.toggle('is-closed', !open);
+      b.hidden = false;
+    });
+  })();
+
+  /* Lab video: muted inline autoplay (iOS needs muted + playsinline), only while on screen; button toggles */
+  $$('video[data-autoplay]').forEach(function (v) {
+    var btn = v.parentNode.querySelector('[data-video-toggle]');
+    var userPaused = false;
+    v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    var sync = function () { if (!btn) return; var on = !v.paused; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', on ? 'השהיית הסרטון' : 'הפעלת הסרטון'); };
+    var play = function () { v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () { sync(); }); };
+    v.addEventListener('play', sync); v.addEventListener('pause', sync);
+    if (btn) btn.addEventListener('click', function () { if (v.paused) { userPaused = false; play(); } else { userPaused = true; v.pause(); } });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) {
+        en.forEach(function (e) { if (e.isIntersecting) { if (!userPaused && !motionOff()) play(); } else if (!v.paused) v.pause(); });
+      }, { threshold: 0.35 }).observe(v);
+    }
+  });
+
+  /* Lightbox (certificate) — the link opens the image directly when <dialog> is unsupported */
+  var lb = $('[data-lightbox-dialog]');
+  if (lb && typeof lb.showModal === 'function') {
+    var lbImg = $('img', lb);
+    $$('[data-lightbox]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var im = $('img', a);
+        lbImg.src = a.getAttribute('href'); lbImg.alt = im ? im.alt : '';
+        lb.showModal();
+      });
+    });
+    $('[data-lightbox-close]', lb).addEventListener('click', function () { lb.close(); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
+  }
+
+  /* SVG (SMIL) animations follow the "stop animations" setting */
+  var svgMotion = function () { $$('svg.xray').forEach(function (s) { if (!s.pauseAnimations) return; if (root.classList.contains('a11y-motion')) s.pauseAnimations(); else s.unpauseAnimations(); }); };
+
   /* Accessibility menu */
   var aBtn = $('[data-a11y-open]'), aPanel = $('[data-a11y]');
   if (aBtn && aPanel) {
@@ -111,6 +167,8 @@
     var sync = function () {
       ['contrast', 'links', 'motion', 'readable'].forEach(function (k) { root.classList.toggle('a11y-' + k, !!state[k]); var b = $('[data-a11y-toggle="' + k + '"]', aPanel); if (b) b.setAttribute('aria-pressed', state[k] ? 'true' : 'false'); });
       root.style.setProperty('--fs-scale', state.font || 1);
+      svgMotion();
+      if (state.motion) $$('video[data-autoplay]').forEach(function (v) { v.pause(); });
     };
     sync();
     var setOpen = function (o) { aPanel.hidden = !o; aBtn.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) $('button', aPanel).focus(); };

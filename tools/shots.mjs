@@ -10,7 +10,8 @@ const V = view === 'mobile' ? { width: 390, height: 844, deviceScaleFactor: 1, i
 const b = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--hide-scrollbars'] });
 const pg = await b.newPage(); await pg.setViewport(V);
 await pg.goto('http://localhost:4330' + p, { waitUntil: 'networkidle0' });
-await pg.evaluate(() => { document.documentElement.classList.add('a11y-motion'); document.querySelectorAll('.reveal').forEach((e) => e.classList.add('is-in')); });
+await pg.evaluate(() => { document.documentElement.classList.add('a11y-motion'); document.querySelectorAll('.reveal').forEach((e) => e.classList.add('is-in')); document.querySelectorAll('img[loading=lazy]').forEach((i) => { i.loading = 'eager'; }); });
+await pg.evaluate(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
 await new Promise((r) => setTimeout(r, 400));
 const buf = await pg.screenshot({ fullPage: true });
 await b.close();

@@ -34,5 +34,5 @@ Rubik 600–800 for headings and Google Sans 400–700 for body (the same pairin
 2. Touch: targets ≥ 44px, mobile action bar with 50px buttons.
 3. Performance: static HTML, no framework, one responsive WebP portrait, hashed CSS/JS with immutable caching, lazy map iframe.
 4. Layout: mobile-first, RTL logical properties, no horizontal scroll (checked at 375px).
-5. Motion: scan beam, floating callouts and reveals of 200–600ms. All turned off under `prefers-reduced-motion` and the "עצירת אנימציות" toggle.
+5. Motion: scan beam and blinking points in SMIL (inside the SVG, so they also run on iPhone Safari), floating callouts, a marquee and reveals of 200–600ms. No CSS filter on animated SVG (WebKit stops repainting), and `-webkit-backdrop-filter` everywhere. The "עצירת אנימציות" toggle stops everything, including SVG and video.
 6. SEO: LocalBusiness + Service + FAQPage + Article + Breadcrumb JSON-LD, one page per repair and brand ("<repair> ביבנה"), sitemap, generated OG image.

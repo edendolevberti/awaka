@@ -43,9 +43,9 @@ const lowestPrice = (slug) => {
 const anyPrice = () => SERVICES.some((s) => lowestPrice(s.slug) != null);
 const two = (i) => String(i + 1).padStart(2, '0');
 
-// Logo: a phone outline with a circuit-trace "D" inside (scales sharply, takes the text color)
-const LOGO_INNER = '<rect x="10" y="3" width="28" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="8.6" r="1.6" fill="currentColor"/><path d="M18.5 15.5h5a8.5 8.5 0 0 1 0 17h-5z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M18.5 32.5v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="18.5" cy="39.5" r="2.4" fill="currentColor"/><circle cx="25" cy="24" r="2.2" fill="currentColor"/>';
-const logoSvg = (cls = '') => `<svg class="logo-mark ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${LOGO_INNER}</svg>`;
+// Logo: the brand's lion/phone/stethoscope mark, recolored to blue neon by tools/media.mjs (media/site/logo.png)
+let LOGO; // set in main() before pages render
+const logoSvg = (cls = '') => `<img class="logo-mark ${cls}" src="${LOGO.src}" srcset="${LOGO.srcset}" sizes="48px" alt="" width="${LOGO.w}" height="${LOGO.h}" decoding="async">`;
 
 // ---------- Images: responsive WebP variants → /img/<name>-<hash>-<w>.webp ----------
 const imgMemo = new Map();
@@ -81,6 +81,14 @@ async function img(u, widths) {
   })();
   imgMemo.set(key, job);
   return job;
+}
+async function asset(u) {
+  const file = mediaFile(u);
+  const buf = await fs.readFile(file);
+  const ext = path.extname(file);
+  const name = `${path.basename(file, ext)}.${crypto.createHash('md5').update(buf).digest('hex').slice(0, 8)}${ext}`;
+  await write('assets/' + name, buf);
+  return '/assets/' + name;
 }
 const picture = (im, { alt = '', sizes = '100vw', cls = '', eager = false } = {}) =>
   `<img class="${cls}" src="${im.src}" srcset="${im.srcset}" sizes="${sizes}" alt="${esc(alt)}" width="${im.w}" height="${im.h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
@@ -129,7 +137,7 @@ function validate() {
 
 // ---------- Page parts ----------
 const FONTS = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Rubik:wght@500;600;700;800&display=swap';
-let CSS_URL, JS_URL, OG_URL;
+let CSS_URL, JS_URL, OG_URL, PORTRAIT;
 const SOCIAL = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']].filter(([k]) => B.social[k]);
 const NAV = () => [['/#services', 'תיקונים'], ['/#check', 'מה קרה לטלפון?'], ['/#brands', 'יצרנים'], ...(anyPrice() ? [['/prices/', 'מחירון']] : []), ['/guides/', 'מדריכים'], ['/#about', 'על דני'], ['/#contact', 'צור קשר']];
 const navHref = (h, home) => (home && h.startsWith('/#') ? h.slice(1) : h);
@@ -150,7 +158,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta name="theme-color" content="#050C1C"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="${esc(B.name)} | ${esc(B.nameEn)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${OG_URL}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(B.name)} — ${esc(B.role)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${OG_URL}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}">
 ${preload}
@@ -212,6 +220,7 @@ function footer({ home = false } = {}) {
 </nav>
 <a class="wa-fab" href="${waLink(SITE.whatsappMessages.default)}" ${ext} aria-label="שלחו הודעה בוואטסאפ">${icon('whatsapp', { size: 30 })}</a>
 <button class="a11y-fab" type="button" aria-label="תפריט נגישות" aria-controls="a11y-panel" aria-expanded="false" data-a11y-open>${icon('accessibility', { size: 24 })}</button>
+<dialog class="lightbox" data-lightbox-dialog aria-label="תצוגה מוגדלת"><button class="icon-btn lightbox-close" type="button" aria-label="סגירה" data-lightbox-close>${icon('x')}</button><img alt=""></dialog>
 <div class="a11y-panel" id="a11y-panel" role="dialog" aria-label="תפריט נגישות" hidden data-a11y>
   <div class="a11y-head"><h2>נגישות</h2><button class="icon-btn" type="button" aria-label="סגירת תפריט נגישות" data-a11y-close>${icon('x', { size: 20 })}</button></div>
   <div class="a11y-row"><span>גודל טקסט</span><div><button type="button" class="a11y-btn" data-a11y-font="-1" aria-label="הקטנת טקסט">א-</button><button type="button" class="a11y-btn" data-a11y-font="1" aria-label="הגדלת טקסט">א+</button></div></div>
@@ -264,6 +273,7 @@ function xrayPhone() {
   <defs>
     <linearGradient id="xr-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2EE6FF" stop-opacity="0"/><stop offset=".85" stop-color="#2EE6FF" stop-opacity=".28"/><stop offset="1" stop-color="#2EE6FF" stop-opacity=".95"/></linearGradient>
     <pattern id="xr-grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0v14" fill="none" stroke="#2EE6FF" stroke-opacity=".07"/></pattern>
+    <filter id="xr-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <clipPath id="xr-clip"><rect x="14" y="14" width="272" height="532" rx="44"/></clipPath>
   </defs>
   <rect x="6" y="6" width="288" height="548" rx="52" class="xr-body"/>
@@ -282,9 +292,19 @@ function xrayPhone() {
     <rect x="56" y="476" width="70" height="40" rx="8"/><rect x="116" y="508" width="68" height="18" rx="9" class="xr-port"/>
     <rect x="196" y="476" width="52" height="40" rx="8"/><path d="M204 486h36M204 496h36M204 506h36"/>
   </g>
-  <g clip-path="url(#xr-clip)"><rect class="xr-beam" x="14" y="-90" width="272" height="90" fill="url(#xr-beam)"/></g>
-  <g class="xr-dots"><circle cx="77" cy="111" r="4"/><circle cx="150" cy="339" r="4"/><circle cx="150" cy="517" r="4"/><circle cx="206" cy="98" r="4"/></g>
+  <g clip-path="url(#xr-clip)"><rect class="xr-beam" x="14" y="-90" width="272" height="90" fill="url(#xr-beam)"><animateTransform attributeName="transform" type="translate" values="0 0;0 650" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1" dur="4.2s" repeatCount="indefinite"/></rect></g>
+  <g class="xr-dots" filter="url(#xr-glow)">${[[77, 111, 0], [150, 339, 0.6], [150, 517, 1.2], [206, 98, 1.8]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="4"><animate attributeName="opacity" values="1;.25;1" dur="2.4s" begin="-${d}s" repeatCount="indefinite"/></circle>`).join('')}</g>
 </svg>`;
+}
+
+function expertStrip(topic = '') {
+  return `<section class="section section-sm" aria-label="מי מתקן">
+    <div class="container"><div class="expert reveal">
+      <span class="expert-photo">${picture(PORTRAIT, { alt: SITE.about.photoAlt, sizes: '84px' })}</span>
+      <div class="expert-copy"><small>${topic ? `מי מבצע את ה${esc(topic)}` : 'מי מתקן לכם את הטלפון'}</small><b>${esc(B.name)}, טכנאי סלולר</b><p>${esc(SITE.course.label)} · ${esc(B.warranty)} · ${esc(addressText())}</p></div>
+      <div class="expert-links"><a class="btn btn-ghost btn-sm" href="/#about">${icon('award', { size: 16 })} התעודה</a><a class="btn btn-ghost btn-sm" href="/#lab">${icon('play', { size: 16 })} צפו במעבדה</a></div>
+    </div></div>
+  </section>`;
 }
 
 // WhatsApp quote form (also works as a plain WhatsApp link without JS via the fallback button)
@@ -325,17 +345,25 @@ function localBusinessLd() {
     hasOfferCatalog: { '@type': 'OfferCatalog', name: 'תיקוני סלולר', itemListElement: SERVICES.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name, description: s.short, url: `${ORIGIN}/services/${s.slug}/` }, ...(lowestPrice(s.slug) != null ? { priceSpecification: { '@type': 'PriceSpecification', minPrice: lowestPrice(s.slug), priceCurrency: 'ILS' } } : {}) })) },
   };
   if (B.hours?.length) ld.openingHours = B.hours.map((h) => h.schema).filter(Boolean);
+  ld.founder = { '@type': 'Person', name: B.name, jobTitle: 'טכנאי סלולר', hasCredential: { '@type': 'EducationalOccupationalCredential', name: SITE.course.title, credentialCategory: 'certificate' } };
   return ld;
 }
 
+// JSON for the live "open now" badge (Israel time, computed in app.js)
+const hoursData = () => esc(JSON.stringify((B.hours || []).filter((h) => h.open).map((h) => ({ d: h.open, f: h.from, t: h.to }))));
+const openBadge = (cls = '') => (B.hours?.some((h) => h.open) ? `<span class="open-badge ${cls}" data-open-hours="${hoursData()}" hidden><i aria-hidden="true"></i><span></span></span>` : '');
 const hoursList = () => (B.hours?.length
-  ? `<ul class="hours">${B.hours.map((h) => `<li><span>${esc(h.days)}</span><b dir="ltr">${esc(h.time)}</b></li>`).join('')}</ul>`
+  ? `<ul class="hours">${B.hours.map((h) => `<li${h.closed ? ' class="is-closed"' : ''}><span>${esc(h.days)}</span><b${h.closed ? '' : ' dir="ltr"'}>${esc(h.time)}</b></li>`).join('')}</ul>`
   : `<p class="hours-empty">תיאום הגעה בוואטסאפ או בטלפון</p>`);
 
 // ---------- Home ----------
 async function pageHome() {
   const H = SITE.hero;
-  const portrait = await img('site/dani.jpg', [240, 480, 720]);
+  const portrait = PORTRAIT;
+  const tall = await img(SITE.about.portrait || 'site/dani.jpg', [360, 640, 960]);
+  const V = SITE.lab.video;
+  const video = V ? { src: await asset(V.src), poster: await img(V.poster, [360, 720]) } : null;
+  const cert = SITE.course.certImage ? await img(SITE.course.certImage, [360, 720, 1400]) : null;
   const titleLines = H.titleLines.map((l, i) => i === H.highlight ? `<span class="hl">${esc(l)}</span>` : `<span>${esc(l)}</span>`).join(' ');
   const featured = SERVICES.filter((s) => s.featured);
   const rest = SERVICES.filter((s) => !s.featured);
@@ -366,8 +394,8 @@ ${header({ home: true })}
         </div>
         <div class="tech-card">
           <span class="tech-photo">${picture(portrait, { alt: SITE.about.photoAlt, sizes: '64px', eager: true })}</span>
-          <span class="tech-info"><b>${esc(B.name)}</b><small>טכנאי סלולר מוסמך</small></span>
-          <span class="tech-status"><i aria-hidden="true"></i>המעבדה פעילה</span>
+          <span class="tech-info"><b>${esc(B.name)}</b><small>טכנאי סלולר · בוגר ${esc(SITE.course.school || 'קורס מקצועי')}</small></span>
+          ${openBadge('tech-status')}
         </div>
         <div class="diag-card" aria-hidden="true">
           <small>אבחון מכשיר</small>
@@ -437,15 +465,24 @@ ${header({ home: true })}
   <section class="section" id="lab" aria-labelledby="lab-title">
     <div class="container">
       ${sectionHead('המעבדה', esc(SITE.lab.title), SITE.lab.lead, 'lab-title')}
-      <ul class="lab-grid">${SITE.lab.tools.map((t) => `<li class="lab-item reveal"><span class="lab-ic">${icon(t.icon, { size: 24 })}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div></li>`).join('')}</ul>
+      ${video ? `<div class="lab-layout">
+        <figure class="lab-video reveal">
+          <div class="lab-frame"><video data-autoplay muted loop playsinline preload="none" poster="${video.poster.src}" aria-label="${esc(V.alt)}" width="540" height="960"><source src="${video.src}" type="video/mp4"></video>
+            <button class="lab-play" type="button" data-video-toggle aria-label="הפעלת הסרטון" aria-pressed="false">${icon('play', { size: 22 })}<span class="pause-ic" aria-hidden="true"><i></i><i></i></span></button>
+            <span class="lab-live" aria-hidden="true"><i></i>LAB · YAVNE</span></div>
+          <figcaption>${icon('mapPin', { size: 16 })} ${esc(V.caption)}, ${esc(addressText())}</figcaption>
+        </figure>
+        <ul class="lab-grid lab-grid-2">${SITE.lab.tools.map((t) => `<li class="lab-item reveal"><span class="lab-ic">${icon(t.icon, { size: 24 })}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div></li>`).join('')}</ul>
+      </div>` : `<ul class="lab-grid">${SITE.lab.tools.map((t) => `<li class="lab-item reveal"><span class="lab-ic">${icon(t.icon, { size: 24 })}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div></li>`).join('')}</ul>`}
     </div>
   </section>
 
   <section class="section section-tint" id="about" aria-labelledby="about-title">
     <div class="container about-grid">
       <div class="about-photo reveal">
-        <div class="photo-ring">${picture(portrait, { alt: SITE.about.photoAlt, sizes: '(min-width: 900px) 340px, 70vw' })}</div>
+        <div class="photo-frame">${picture(tall, { alt: SITE.about.photoAlt, sizes: '(min-width: 900px) 400px, 80vw' })}</div>
         <span class="sticker st-about">${logoSvg()} ${esc(B.nameEn)}</span>
+        <span class="sticker st-cert">${icon('graduation', { size: 18 })} בוגר ${esc(SITE.course.school || 'קורס')}</span>
       </div>
       <div class="about-copy reveal">
         <span class="kicker">מי מתקן לכם את הטלפון</span>
@@ -455,6 +492,8 @@ ${header({ home: true })}
         <div class="course-card">
           <div class="course-head"><span class="course-ic">${icon('award', { size: 26 })}</span><div><small>${esc(SITE.course.label || 'הכשרה מקצועית')}</small><h3>${esc(SITE.course.title)}</h3></div></div>
           <p>${esc(SITE.course.text)}</p>
+          ${SITE.course.stats?.length ? `<ul class="course-stats">${SITE.course.stats.map((x) => `<li><b>${esc(x.v)}</b><span>${esc(x.l)}</span></li>`).join('')}</ul>` : ''}
+          ${cert ? `<a class="cert-thumb" href="${cert.srcset.split(', ').pop().split(' ')[0]}" data-lightbox>${picture(cert, { alt: SITE.course.certAlt, sizes: '(min-width: 900px) 160px, 36vw' })}<span>${icon('maximize', { size: 16 })} לצפייה בתעודה</span></a>` : ''}
           <ul class="chips">${SITE.course.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
           ${SITE.course.link ? `<a class="text-link" href="${esc(SITE.course.link)}" ${ext}>${esc(SITE.course.linkText)} ${icon('externalLink', { size: 16 })}<span class="sr-only">(נפתח בלשונית חדשה)</span></a>` : ''}
         </div>
@@ -514,7 +553,7 @@ function contactSection() {
           <li><a href="tel:${B.phoneIntl}"><span class="ci">${icon('phone', { size: 22 })}</span><span><small>טלפון</small><b dir="ltr">${esc(B.phone)}</b></span></a></li>
           <li><a href="${mapsUrl()}" ${ext}><span class="ci">${icon('mapPin', { size: 22 })}</span><span><small>המעבדה</small><b>${esc(addressText())}</b></span></a></li>
         </ul>
-        <div class="hours-box"><h3>${icon('clock', { size: 20 })} שעות פעילות</h3>${hoursList()}</div>
+        <div class="hours-box"><h3>${icon('clock', { size: 20 })} שעות פעילות ${openBadge()}</h3>${hoursList()}</div>
         <div class="map-box">
           <iframe title="מפה: ${esc(B.name)}, ${esc(B.city)}" src="https://maps.google.com/maps?q=${mapQ}&z=14&hl=iw&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
           <div class="map-links"><a class="btn btn-ghost btn-sm" href="${wazeUrl()}" ${ext}>${icon('navigation', { size: 16 })} ניווט בוויז</a><a class="btn btn-ghost btn-sm" href="${mapsUrl()}" ${ext}>${icon('mapPin', { size: 16 })} Google Maps</a></div>
@@ -600,6 +639,8 @@ ${header()}
 
   ${guides.length ? `<section class="section section-sm" aria-labelledby="sg-title"><div class="container"><h2 class="h-sub reveal" id="sg-title">מדריכים קשורים</h2><ul class="guide-grid">${guides.map(guideCard).join('')}</ul></div></section>` : ''}
 
+  ${expertStrip(s.name)}
+
   ${ctaBand(`צריכים ${s.name}?`, 'שלחו את הדגם בוואטסאפ, וקבלו הערכת מחיר וזמן תיקון.', `היי דני, אני צריך/ה ${s.name}. הדגם שלי: `)}
 
   <section class="section section-sm" aria-labelledby="rel-title">
@@ -663,6 +704,8 @@ ${header()}
 
   ${b.faq?.length ? `<section class="section section-sm" aria-labelledby="bf-title"><div class="container narrow"><h2 class="h-sub reveal" id="bf-title">שאלות נפוצות</h2>${faqList(b.faq)}</div></section>` : ''}
 
+  ${expertStrip()}
+
   ${ctaBand(`ה-${(b.quoteName || b.name)} שלכם צריך תיקון?`, 'כתבו את הדגם ומה קרה, ודני יחזור אליכם עם אבחון ראשוני ומחיר.', `היי דני, יש לי ${(b.quoteName || b.name)} שצריך תיקון. הדגם: `)}
 
   <section class="section section-sm" aria-labelledby="ob-title">
@@ -702,7 +745,7 @@ function pageGuide(g) {
 ${header()}
 <main id="main">
   <article>
-    <header class="inner-hero"><div class="container narrow">${crumbs(trail)}<span class="inner-icon">${icon(g.icon, { size: 32 })}</span><h1 id="page-title">${esc(g.title)}</h1><p class="inner-lead">${esc(g.excerpt)}</p><p class="byline">${logoSvg()} ${esc(B.name)}, טכנאי סלולר · ${g.readMin || 3} דקות קריאה</p></div></header>
+    <header class="inner-hero"><div class="container narrow">${crumbs(trail)}<span class="inner-icon">${icon(g.icon, { size: 32 })}</span><h1 id="page-title">${esc(g.title)}</h1><p class="inner-lead">${esc(g.excerpt)}</p><p class="byline"><span class="byline-photo">${picture(PORTRAIT, { alt: '', sizes: '40px' })}</span> ${esc(B.name)}, טכנאי סלולר · ${g.readMin || 3} דקות קריאה</p></div></header>
     <div class="container narrow prose article">
       ${g.sections.map((sec) => `<section><h2>${esc(sec.h)}</h2>${(sec.p || []).map((p) => `<p>${esc(p)}</p>`).join('')}${sec.list?.length ? `<ul>${sec.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</section>`).join('')}
       <aside class="article-cta">
@@ -786,11 +829,19 @@ async function write(rel, html) {
 }
 
 async function brandAssets() {
-  const tile = (size, rx = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><rect width="100" height="100" rx="${rx}" fill="#050C1C"/><rect x="1.5" y="1.5" width="97" height="97" rx="${Math.max(rx - 1.5, 0)}" fill="none" stroke="#2EE6FF" stroke-opacity=".5" stroke-width="3"/><svg x="14" y="14" width="72" height="72" viewBox="0 0 48 48" color="#2EE6FF" style="color:#2EE6FF">${LOGO_INNER.replaceAll('currentColor', '#2EE6FF')}</svg></svg>`;
-  await write('favicon.svg', tile(64));
-  await sharp(Buffer.from(tile(48))).png().toFile(path.join(OUT, 'favicon-48.png'));
-  await sharp(Buffer.from(tile(180, 0))).png().toFile(path.join(OUT, 'apple-touch-icon.png'));
-  await sharp(Buffer.from(tile(512, 0))).png().toFile(path.join(OUT, 'icon-512.png'));
+  // app icons: the neon logo (no glow, crisp at small sizes) centred on a navy tile
+  const flat = mediaFile('site/logo-flat.png');
+  const tile = async (size, pad, rx) => {
+    const inner = Math.round(size * (1 - pad * 2));
+    const mark = await sharp(flat).resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).toBuffer();
+    const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><defs><radialGradient id="r" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#0E2A5C"/><stop offset="1" stop-color="#050C1C"/></radialGradient></defs><rect width="${size}" height="${size}" rx="${rx}" fill="url(#r)"/></svg>`);
+    return sharp(bg).composite([{ input: mark, gravity: 'center' }]).png();
+  };
+  await (await tile(48, 0.06, 10)).toFile(path.join(OUT, 'favicon-48.png'));
+  await (await tile(32, 0.04, 7)).toFile(path.join(OUT, 'favicon.ico'));
+  await (await tile(180, 0.14, 0)).toFile(path.join(OUT, 'apple-touch-icon.png'));
+  await (await tile(192, 0.12, 0)).toFile(path.join(OUT, 'icon-192.png'));
+  await (await tile(512, 0.14, 0)).toFile(path.join(OUT, 'icon-512.png'));
   // social share image: custom file (seo.ogImage) or generated: navy card, glowing ring portrait, logo and Latin name
   if (SITE.seo.ogImage) {
     const buf = await fs.readFile(mediaFile(SITE.seo.ogImage));
@@ -803,13 +854,13 @@ async function brandAssets() {
     <radialGradient id="r" cx="78%" cy="50%" r="55%"><stop offset="0" stop-color="#2EE6FF" stop-opacity=".28"/><stop offset="1" stop-color="#2EE6FF" stop-opacity="0"/></radialGradient></defs>
     <rect width="1200" height="630" fill="#050C1C"/><rect width="1200" height="630" fill="url(#g)"/><rect width="1200" height="630" fill="url(#r)"/>
     <circle cx="930" cy="315" r="206" fill="none" stroke="#2EE6FF" stroke-width="6"/><circle cx="930" cy="315" r="226" fill="none" stroke="#2EE6FF" stroke-opacity=".25" stroke-width="2"/>
-    <svg x="80" y="120" width="120" height="120" viewBox="0 0 48 48">${LOGO_INNER.replaceAll('currentColor', '#2EE6FF')}</svg>
-    <text x="80" y="330" font-family="Arial, Helvetica, sans-serif" font-size="84" font-weight="700" fill="#EEF4FF">Dani Awaka</text>
+        <text x="80" y="330" font-family="Arial, Helvetica, sans-serif" font-size="84" font-weight="700" fill="#EEF4FF">Dani Awaka</text>
     <text x="82" y="398" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#2EE6FF">PHONE REPAIR LAB · YAVNE</text>
     <text x="82" y="470" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#A3B3D1">iPhone · Samsung · Xiaomi · Pixel · All brands</text>
     <rect x="80" y="510" width="330" height="62" rx="31" fill="#2EE6FF"/><text x="245" y="551" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#00141C">052-741-9500</text>
   </svg>`);
-  const og = await sharp(bg).composite([{ input: face, left: 740, top: 125 }]).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  const ogLogo = await sharp(mediaFile('site/logo.png')).resize({ height: 190 }).toBuffer();
+  const og = await sharp(bg).composite([{ input: face, left: 740, top: 125 }, { input: ogLogo, left: 62, top: 58 }]).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
   const name = `og-${crypto.createHash('md5').update(og).digest('hex').slice(0, 8)}.jpg`;
   await write(name, og);
   OG_URL = `${ORIGIN}/${name}`;
@@ -827,6 +878,8 @@ async function main() {
   CSS_URL = `/assets/style.${h(css)}.css`; JS_URL = `/assets/app.${h(js)}.js`;
   await write(CSS_URL, css);
   await write(JS_URL, js);
+  LOGO = await img('site/logo.png', [96, 192]);
+  PORTRAIT = await img('site/dani.jpg', [240, 480, 720]);
   await brandAssets();
 
   const urls = ['/'];
@@ -841,7 +894,7 @@ async function main() {
 
   const today = new Date().toISOString().slice(0, 10);
   await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  await write('site.webmanifest', JSON.stringify({ name: `${B.name} — ${B.role}`, short_name: B.name, lang: 'he', dir: 'rtl', start_url: '/', display: 'standalone', theme_color: '#050C1C', background_color: '#050C1C', icons: [{ src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
+  await write('site.webmanifest', JSON.stringify({ name: `${B.name} — ${B.role}`, short_name: B.name, lang: 'he', dir: 'rtl', start_url: '/', display: 'standalone', theme_color: '#050C1C', background_color: '#050C1C', icons: [{ src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: '/icon-192.png', sizes: '192x192', type: 'image/png' }] }, null, 2));
   await write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 
   let removed = 0;
