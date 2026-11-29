@@ -2,3 +2,6 @@ node_modules/
 dist/
 .vercel
 media/site/dani-original.jpeg
+
+.vercel
+.env*
