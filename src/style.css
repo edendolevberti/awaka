@@ -129,8 +129,14 @@ table { border-collapse: collapse; width: 100%; }
 .hero h1 { margin: 22px 0 20px; font-size: clamp(2.7rem, 6.4vw, 5.2rem); line-height: 1.04; letter-spacing: -.03em; }
 .hero h1 > span { display: block; }
 .hl { color: var(--cyan); text-shadow: var(--glow-text); position: relative; width: fit-content; }
-.hl::after { content: ''; position: absolute; inset-inline: 0; bottom: -.02em; height: .09em; border-radius: 99px; background: var(--cyan); box-shadow: var(--glow-sm); transform-origin: right; animation: underline 1s .4s var(--ease) both; }
-@keyframes underline { from { transform: scaleX(0); } }
+.hl::after { content: ''; position: absolute; inset-inline: 0; bottom: -.02em; height: .09em; border-radius: 99px; background: var(--cyan); box-shadow: var(--glow-sm); transform-origin: right; animation: underline 4s .4s infinite both; will-change: transform; }
+/* 4s loop: draws in (1s, right→left), holds, then sweeps out to the left and starts again */
+@keyframes underline {
+  0% { transform: scaleX(0); transform-origin: right; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  25% { transform: scaleX(1); transform-origin: right; }
+  84% { transform: scaleX(1); transform-origin: left; animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  100% { transform: scaleX(0); transform-origin: left; }
+}
 .hero-lead { font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--muted); max-width: 54ch; }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
 .hero-proof { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-weight: 600; font-size: .95rem; color: var(--text-2); }
@@ -627,6 +633,7 @@ html:not(.js) .checker-panels { display: grid; gap: 16px; }
 .js .reveal.is-in { opacity: 1; transform: none; }
 .a11y-motion .reveal { opacity: 1 !important; transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
+  .hl::after { animation: none !important; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .js .reveal { opacity: 1; transform: none; }
