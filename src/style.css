@@ -573,7 +573,7 @@ html:not(.js) .checker-panels { display: grid; gap: 16px; }
 .prose ul { list-style: none; display: grid; gap: 10px; }
 .prose li { position: relative; padding-inline-start: 26px; }
 .prose li::before { content: ''; position: absolute; inset-inline-start: 4px; top: .62em; width: 9px; height: 9px; border-radius: 3px; background: var(--cyan); box-shadow: 0 0 8px rgb(var(--cyan-rgb) / .6); transform: rotate(45deg); }
-.prose a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
+.prose a:not(.btn) { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
 .article section { display: grid; gap: 12px; }
 .article-cta { margin-top: 30px; padding: 28px; border-radius: var(--r); border: 1px solid rgb(var(--cyan-rgb) / .45); background: var(--surface); box-shadow: 0 0 50px rgb(var(--cyan-rgb) / .08); }
 .article-cta h2 { margin: 0 0 6px; }
