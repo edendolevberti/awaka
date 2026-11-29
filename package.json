@@ -1,0 +1,1 @@
+{"name":"awaka-site","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"sharp":"^0.34.1"},"devDependencies":{"puppeteer-core":"^24.43.1"}}

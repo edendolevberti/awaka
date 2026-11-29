@@ -1,0 +1,52 @@
+# דני אווקה — מעבדת תיקוני סלולר ביבנה (awaka.vercel.app)
+
+A static site generated from JSON files and deployed to Vercel (`npm run build` → `dist/`).
+
+```
+data/site.json      ← phone, address, hours, hero texts, trust pillars, lab tools, part grades, about, course, contact
+data/services.json  ← the repairs catalog (one page per repair)
+data/brands.json    ← brands (one page per brand) + per-brand prices
+data/symptoms.json  ← the "מה קרה לטלפון?" checker
+data/guides.json    ← professional guides (one page per guide)
+data/faq.json       ← home page FAQ
+data/reviews.json   ← real customer reviews (section hidden while empty)
+media/site/         ← images (dani.jpg = the cropped portrait; tools/portrait.mjs recreates it)
+src/                ← design: style.css, app.js, icons.mjs
+build.mjs           ← generator → dist/
+```
+
+## Build & preview
+```bash
+npm install
+node build.mjs            # validates the data and builds dist/ (prints ⚠ for missing info)
+node tools/serve.mjs 4330 # preview on http://localhost:4330
+```
+The build stops with a clear message if something is wrong (missing comma, unknown icon, duplicate slug, unknown service).
+
+## Editing — the common tasks
+
+**Prices** — two levels, both optional:
+- `services.json → priceFrom`: one "starting from" price for the repair, e.g. `"priceFrom": 249`.
+- `brands.json → prices`: per-brand prices, e.g. `"prices": { "screen": 390, "battery": 249 }` (keys are service slugs: `screen, battery, charging-port, water-damage, board-repair, back-glass, camera, audio, data-recovery`).
+- `null` (or no price) shows "מחיר לפי דגם". The `/prices/` page and its menu item appear automatically once at least one price exists.
+
+**Address & hours** (`site.json → business`):
+```json
+"address": "רחוב הדוגמה 12",
+"mapQuery": "רחוב הדוגמה 12, יבנה",
+"hours": [
+  { "days": "א׳–ה׳", "time": "10:00–20:00", "schema": "Su-Th 10:00-20:00" },
+  { "days": "ו׳", "time": "09:00–14:00", "schema": "Fr 09:00-14:00" }
+]
+```
+
+**A repair** (`services.json`): `slug` (the URL, a-z/0-9/-), `name`, `short`, `icon`, `priceFrom`, `duration`, `featured` (first in the grid), `intro`, `symptoms[]`, `includes[]`, `notes[{title,text}]`, `faq[{q,a}]`, `hidden: true` to remove it without deleting.
+
+**A review** (`reviews.json`): `{ "name": "משה כ.", "text": "...", "stars": 5, "device": "iPhone 13", "source": "Google" }`. Real reviews only.
+
+**Social links** (`site.json → business.social`): instagram / facebook / tiktok. An empty string hides the icon.
+
+**Icons**: names come from `src/icons.mjs` (smartphone, battery, plug, droplet, cpu, layers, camera, volume, database, search, eye, clock, shield, microscope, flame, gauge, thermometer, alert, power, refresh, scale, list, award, bookOpen, info, wrench, zap, tag…).
+
+## Deploy
+Push to GitHub → Vercel builds automatically (`vercel.json`: build `npm run build`, output `dist`).
