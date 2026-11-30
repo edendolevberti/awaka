@@ -8,6 +8,34 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var motionOff = function () { return reduce || root.classList.contains('a11y-motion'); };
 
+  /* Light / dark theme (the initial theme is set before paint by the inline script in <head>) */
+  (function () {
+    var btns = $$('[data-theme-toggle]');
+    var meta = $('[data-theme-color]');
+    if (!btns.length || getComputedStyle(btns[0]).display === 'none') return; // design without themes (v1)
+    var saved = function () { try { return localStorage.getItem('da-theme'); } catch (e) { return null; } };
+    var apply = function (t, animate) {
+      if (animate && !motionOff()) { root.classList.add('theme-anim'); setTimeout(function () { root.classList.remove('theme-anim'); }, 500); }
+      root.setAttribute('data-theme', t);
+      if (meta) meta.setAttribute('content', t === 'light' ? '#FFFFFF' : '#050C1C');
+      btns.forEach(function (b) { b.setAttribute('aria-label', t === 'light' ? 'מעבר למצב כהה' : 'מעבר למצב בהיר'); });
+    };
+    apply(root.getAttribute('data-theme') || 'dark', false);
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        try { localStorage.setItem('da-theme', t); } catch (e) {}
+        apply(t, true);
+      });
+    });
+    // follow the system setting until the visitor picks a theme
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: light)');
+      var onSys = function (e) { if (!saved()) apply(e.matches ? 'light' : 'dark', true); };
+      if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys);
+    }
+  })();
+
   /* Header border on scroll */
   var header = $('[data-header]');
   if (header) {

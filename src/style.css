@@ -92,6 +92,7 @@ table { border-collapse: collapse; width: 100%; }
 .main-nav a:hover { color: var(--cyan); background: rgb(var(--cyan-rgb) / .08); }
 .header-call span { font-variant-numeric: tabular-nums; }
 .menu-btn { display: none; }
+.theme-toggle { display: none; } /* v1 is dark-only; v2 shows it */
 @media (max-width: 1180px) { .header-call { display: none; } }
 @media (max-width: 1020px) {
   .main-nav { display: none; }

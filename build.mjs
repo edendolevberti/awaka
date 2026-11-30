@@ -158,12 +158,12 @@ function head({ title, description, canonical, jsonld = [], preload = '', noinde
 <html lang="he" dir="rtl" data-design="${CUR_DESIGN}">
 <head>
 <meta charset="utf-8">
-<script>(function(){var c=document.documentElement.classList;c.add('js');try{var a=JSON.parse(localStorage.getItem('da-a11y')||'{}');for(var k in a)if(a[k]&&k!=='font')c.add('a11y-'+k);if(a.font)document.documentElement.style.setProperty('--fs-scale',a.font)}catch(e){}})();</script>
+<script>(function(){var d=document.documentElement,c=d.classList;c.add('js');var t=null;try{t=localStorage.getItem('da-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);try{var a=JSON.parse(localStorage.getItem('da-a11y')||'{}');for(var k in a)if(a[k]&&k!=='font')c.add('a11y-'+k);if(a.font)document.documentElement.style.setProperty('--fs-scale',a.font)}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${noindex || PREVIEW ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
-<meta name="theme-color" content="#050C1C"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#050C1C" data-theme-color><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="${esc(B.name)} | ${esc(B.nameEn)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${OG_URL}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(B.name)} — ${esc(B.role)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${OG_URL}">
 <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -185,6 +185,7 @@ function header({ home = false } = {}) {
     <nav class="main-nav" aria-label="ניווט ראשי"><ul>${nav.map(([h, t]) => `<li><a href="${navHref(h, home)}">${t}</a></li>`).join('')}</ul></nav>
     <a class="btn btn-ghost btn-sm header-call" href="tel:${B.phoneIntl}" aria-label="התקשרו: ${esc(B.phone)}">${icon('phone', { size: 18 })}<span dir="ltr">${esc(B.phone)}</span></a>
     <a class="btn btn-cyan btn-sm header-cta" href="${waLink(SITE.whatsappMessages.default)}" ${ext}>${icon('whatsapp', { size: 18 })}<span>וואטסאפ</span></a>
+    <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="מעבר למצב בהיר">${icon('sun', { size: 20, cls: 'i-sun' })}${icon('moon', { size: 20, cls: 'i-moon' })}</button>
     <button class="icon-btn menu-btn" type="button" aria-label="פתיחת תפריט" aria-controls="drawer" aria-expanded="false" data-menu-open>${icon('menu')}</button>
   </div>
 </header>
