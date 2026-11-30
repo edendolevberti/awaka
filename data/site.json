@@ -1,4 +1,8 @@
 {
+  "design": {
+    "live": "v1",
+    "preview": "v2"
+  },
   "business": {
     "name": "דני אווקה",
     "nameEn": "Dani Awaka",

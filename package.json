@@ -1,1 +1,16 @@
-{"name":"awaka-site","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"sharp":"^0.34.1"},"devDependencies":{"puppeteer-core":"^24.43.1"}}
+{
+  "name": "awaka-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "live:v2": "node tools/design.mjs v2 && node build.mjs",
+    "live:v1": "node tools/design.mjs v1 && node build.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}

@@ -58,5 +58,17 @@ To replace one, overwrite the original and run `node tools/media.mjs` (needs ffm
 
 **Hours** support a closed day (`{ "days": "שבת", "time": "סגור", "closed": true }`) and an "open now" badge, using `open` (0 = Sunday), `from` and `to`.
 
+## Designs (v1 live, v2 preview)
+Two designs are built from the same content and data:
+- **v1** (`src/style.css`): the original neon design, live at https://awaka.vercel.app/
+- **v2** (`src/style.css` + `src/style-v2.css`): the clean design, previewed at https://awaka.vercel.app/v2/ (noindex, not in Google)
+
+Which one is live is set in `data/site.json → design`. To make v2 live:
+```bash
+npm run live:v2      # v2 at /, the old design kept at /v1/
+git commit -am "Make v2 live" && git push
+```
+To go back: `npm run live:v1` and push. Design changes for v2 go only in `src/style-v2.css`.
+
 ## Deploy
 Push to GitHub → Vercel builds automatically (`vercel.json`: build `npm run build`, output `dist`).

@@ -138,6 +138,14 @@ function validate() {
 // ---------- Page parts ----------
 const FONTS = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Rubik:wght@500;600;700;800&display=swap';
 let CSS_URL, JS_URL, OG_URL, PORTRAIT;
+// ---------- Designs ----------
+// data/site.json → "design": { "live": "v1", "preview": "v2" }
+//   live    = the design served at the root (https://awaka.vercel.app/)
+//   preview = an extra design served under /<name>/ (noindex), or null for none
+// Promote v2: set "live": "v2" (and "preview": "v1" to keep the old design at /v1/, or null).
+const DESIGNS = { v1: ['style.css'], v2: ['style.css', 'style-v2.css'] };
+const DESIGN = { live: 'v1', preview: 'v2', ...(SITE.design || {}) };
+let CUR_DESIGN = DESIGN.live, PREVIEW = false;
 const SOCIAL = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']].filter(([k]) => B.social[k]);
 const NAV = () => [['/#services', 'תיקונים'], ['/#check', 'מה קרה לטלפון?'], ['/#brands', 'יצרנים'], ...(anyPrice() ? [['/prices/', 'מחירון']] : []), ['/guides/', 'מדריכים'], ['/#about', 'על דני'], ['/#contact', 'צור קשר']];
 const navHref = (h, home) => (home && h.startsWith('/#') ? h.slice(1) : h);
@@ -147,14 +155,14 @@ const wazeUrl = () => `https://waze.com/ul?q=${encodeURIComponent(B.address ? ad
 
 function head({ title, description, canonical, jsonld = [], preload = '', noindex = false }) {
   return `<!doctype html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-design="${CUR_DESIGN}">
 <head>
 <meta charset="utf-8">
 <script>(function(){var c=document.documentElement.classList;c.add('js');try{var a=JSON.parse(localStorage.getItem('da-a11y')||'{}');for(var k in a)if(a[k]&&k!=='font')c.add('a11y-'+k);if(a.font)document.documentElement.style.setProperty('--fs-scale',a.font)}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
+${noindex || PREVIEW ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(canonical)}">`}
 <meta name="theme-color" content="#050C1C"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="${esc(B.name)} | ${esc(B.nameEn)}"><meta property="og:url" content="${esc(canonical)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${OG_URL}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(B.name)} — ${esc(B.role)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${OG_URL}">
@@ -872,25 +880,41 @@ async function main() {
   await fs.mkdir(OUT, { recursive: true });
   for (const e of await fs.readdir(OUT)) if (e !== 'img') await fs.rm(path.join(OUT, e), { recursive: true, force: true });
 
-  const css = await fs.readFile(path.join(ROOT, 'src', 'style.css'), 'utf8');
+  for (const k of [DESIGN.live, DESIGN.preview].filter(Boolean)) if (!DESIGNS[k]) throw new Error(`data/site.json → design: unknown design "${k}" (available: ${Object.keys(DESIGNS).join(', ')})`);
+  if (DESIGN.preview === DESIGN.live) DESIGN.preview = null;
   const js = (await fs.readFile(path.join(ROOT, 'src', 'app.js'), 'utf8')).replace('__WA__', B.whatsapp);
   const h = (s) => crypto.createHash('md5').update(s).digest('hex').slice(0, 8);
-  CSS_URL = `/assets/style.${h(css)}.css`; JS_URL = `/assets/app.${h(js)}.js`;
-  await write(CSS_URL, css);
+  JS_URL = `/assets/app.${h(js)}.js`;
   await write(JS_URL, js);
+  const CSS = {};
+  for (const k of [DESIGN.live, DESIGN.preview].filter(Boolean)) {
+    const css = (await Promise.all(DESIGNS[k].map((n) => fs.readFile(path.join(ROOT, 'src', n), 'utf8')))).join('\n');
+    CSS[k] = `/assets/style-${k}.${h(css)}.css`;
+    await write(CSS[k], css);
+  }
   LOGO = await img('site/logo.png', [96, 192]);
   PORTRAIT = await img('site/dani.jpg', [240, 480, 720]);
   await brandAssets();
 
-  const urls = ['/'];
-  await write('index.html', await pageHome());
-  for (const s of SERVICES) { await write(`services/${s.slug}/index.html`, pageService(s)); urls.push(`/services/${s.slug}/`); }
-  for (const b of BRANDS) { await write(`brands/${b.slug}/index.html`, pageBrand(b)); urls.push(`/brands/${b.slug}/`); }
-  await write('guides/index.html', pageGuides()); urls.push('/guides/');
-  for (const g of GUIDES) { await write(`guides/${g.slug}/index.html`, pageGuide(g)); urls.push(`/guides/${g.slug}/`); }
-  if (anyPrice()) { await write('prices/index.html', pagePrices()); urls.push('/prices/'); }
-  await write('accessibility/index.html', pageAccessibility()); urls.push('/accessibility/');
-  await write('404.html', page404());
+  // the same pages for each design; the preview lives under /<name>/ with its internal links rewritten
+  const buildPages = async (design, base) => {
+    CUR_DESIGN = design; PREVIEW = !!base; CSS_URL = CSS[design];
+    const prefix = (html) => (base ? html.replace(/(href|action)="\/(?!\/|assets\/|img\/|favicon|icon-|apple-touch|site\.webmanifest|og-)/g, `$1="/${base}/`) : html);
+    const put = async (rel, html) => write((base ? base + '/' : '') + rel, prefix(html));
+    const urls = ['/'];
+    await put('index.html', await pageHome());
+    for (const s of SERVICES) { await put(`services/${s.slug}/index.html`, pageService(s)); urls.push(`/services/${s.slug}/`); }
+    for (const b of BRANDS) { await put(`brands/${b.slug}/index.html`, pageBrand(b)); urls.push(`/brands/${b.slug}/`); }
+    await put('guides/index.html', pageGuides()); urls.push('/guides/');
+    for (const g of GUIDES) { await put(`guides/${g.slug}/index.html`, pageGuide(g)); urls.push(`/guides/${g.slug}/`); }
+    if (anyPrice()) { await put('prices/index.html', pagePrices()); urls.push('/prices/'); }
+    await put('accessibility/index.html', pageAccessibility()); urls.push('/accessibility/');
+    if (!base) await put('404.html', page404());
+    return urls;
+  };
+  const urls = await buildPages(DESIGN.live, '');
+  if (DESIGN.preview) await buildPages(DESIGN.preview, DESIGN.preview);
+  CUR_DESIGN = DESIGN.live; PREVIEW = false;
 
   const today = new Date().toISOString().slice(0, 10);
   await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
@@ -899,7 +923,7 @@ async function main() {
 
   let removed = 0;
   for (const f of await fs.readdir(path.join(OUT, 'img'))) if (!imgGenerated.has(f)) { await fs.rm(path.join(OUT, 'img', f)); removed++; }
-  console.log(`Built ${urls.length} pages (${SERVICES.length} repairs, ${BRANDS.length} brands, ${GUIDES.length} guides, ${REVIEWS.length} reviews) in ${((Date.now() - t0) / 1000).toFixed(1)}s → dist/${removed ? ` (removed ${removed} unused images)` : ''}`);
+  console.log(`Built ${urls.length} pages × ${DESIGN.preview ? 2 : 1} designs (live: ${DESIGN.live}${DESIGN.preview ? `, preview: /${DESIGN.preview}/` : ''}; ${SERVICES.length} repairs, ${BRANDS.length} brands, ${GUIDES.length} guides, ${REVIEWS.length} reviews) in ${((Date.now() - t0) / 1000).toFixed(1)}s → dist/${removed ? ` (removed ${removed} unused images)` : ''}`);
   for (const w of warnings) console.warn('⚠ ' + w);
 }
 main().catch((e) => { console.error('\n✖ ' + e.message + '\n'); process.exit(1); });
